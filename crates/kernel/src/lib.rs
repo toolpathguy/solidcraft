@@ -5,22 +5,22 @@
 //! ship, is `crates/kernel-solidcore`, and the other kernels compiled in reach the app through the
 //! kernel interface (`crates/kernel-api`) and the router's registration (`held_kernel`).
 //!
-//! The router's own parts live here: [`held_kernel`], the registration of the kernels compiled
-//! in; [`which`], the kernel that runs each operation; and the families whose dispatch moved up
+//! The router's own parts live here: [`held_kernel`], the registration of the kernels compiled in;
+//! [`which`], the kernel that runs each operation; and the families whose dispatch moved up
 //! ([`affine`], [`assemble`], [`curves`], [`developables`], [`dxf`], exchange ([`step_string`],
-//! [`step_brep_with_forms`]), [`hatch`], [`nets`], [`planar`], [`points`], [`probe`], [`profiles`],
-//! [`projection`], [`query`], [`runtime`], [`sections`], [`tessellate`], [`threads`]; the
-//! primitives, [`box_solid`] and its kind; the extrusions and revolutions, [`extrude`], [`revolve`]
-//! and their kinds; the [`boolean`]; the fillets and chamfers, [`fillet`], [`chamfer`] and their
-//! kinds; [`shell`], [`thicken`], [`offset_faces`], [`transform_face`], [`draft`]; the splits and
-//! [`trim_keep`]; the sweeps, [`sweep`] and its kinds, and the lofts, [`loft`] and its kinds; the
-//! sheets made from curves, [`extrude_sheet`] and its kin; the model cache's
-//! [`decode_native_body`]; what a report says of the route, [`kernel_route`] and its kin; the
-//! blends solidcore's adapter used to route part-way through, [`fillet_g2`] and its kin),
-//! each calling a kernel's adapter through the kernel interface. Every other item is still the
+//! [`step_brep_with_forms`]), [`form_maths`], [`hatch`], [`nets`], [`planar`], [`points`],
+//! [`probe`], [`profiles`], [`projection`], [`query`], [`runtime`], [`sections`], [`tessellate`],
+//! [`threads`]; the primitives, [`box_solid`] and its kind; the extrusions and revolutions,
+//! [`extrude`], [`revolve`] and their kinds; the [`boolean`]; the fillets and chamfers, [`fillet`],
+//! [`chamfer`] and their kinds; [`shell`], [`thicken`], [`offset_faces`], [`transform_face`],
+//! [`draft`]; the splits and [`trim_keep`]; the sweeps, [`sweep`] and its kinds, and the lofts,
+//! [`loft`] and its kinds; the sheets made from curves, [`extrude_sheet`] and its kin; the model
+//! cache's [`decode_native_body`]; what a report says of the route, [`kernel_route`] and its kin;
+//! the blends solidcore's adapter used to route part-way through, [`fillet_g2`] and its kin), each
+//! calling a kernel's adapter through the kernel interface. Every other item is still the
 //! adapter's, re-exported under the path it always had (§12, step 10: the split moved the code and
-//! changed no caller); an item defined here shadows the adapter's of the same name. The rest of
-//! the dispatch moves up family by family.
+//! changed no caller); an item defined here shadows the adapter's of the same name. The rest of the
+//! dispatch moves up family by family.
 //!
 //! solidcore comes with the `solidcore` feature, on by default. Without it (the stub build that
 //! `cargo xtask kernel-stub` reads, §3 "The acceptance test") the router has no kernel: no
@@ -80,6 +80,7 @@ pub mod evaluate;
 /// Open CASCADE beside solidcore, for measurement: which kernel runs what it takes.
 #[cfg(feature = "backend-occt")]
 pub mod foreign;
+pub mod form_maths;
 #[cfg(feature = "solidcore")]
 pub mod hatch;
 pub mod held_kernel;
