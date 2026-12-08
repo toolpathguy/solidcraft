@@ -8,9 +8,9 @@
 //! The router's own parts live here: [`held_kernel`], the registration of the kernels compiled in;
 //! [`which`], the kernel that runs each operation; and the families whose dispatch moved up
 //! ([`affine`], [`assemble`], [`curves`], [`developables`], [`dxf`], exchange ([`step_string`],
-//! [`step_brep_with_forms`]), [`form_maths`], [`hatch`], [`nets`], [`planar`], [`points`],
-//! [`probe`], [`profiles`], [`projection`], [`query`], [`runtime`], [`sections`], [`tessellate`],
-//! [`threads`]; the primitives, [`box_solid`] and its kind; the extrusions and revolutions,
+//! [`step_brep_with_forms`]), [`form_maths`], [`forms_view`], [`hatch`], [`nets`], [`planar`],
+//! [`points`], [`probe`], [`profiles`], [`projection`], [`query`], [`runtime`], [`sections`],
+//! [`tessellate`], [`threads`]; the primitives, [`box_solid`] and its kind; the extrusions and revolutions,
 //! [`extrude`], [`revolve`] and their kinds; the [`boolean`]; the fillets and chamfers, [`fillet`],
 //! [`chamfer`] and their kinds; [`shell`], [`thicken`], [`offset_faces`], [`transform_face`],
 //! [`draft`]; the splits and [`trim_keep`]; the sweeps, [`sweep`] and its kinds, and the lofts,
@@ -81,6 +81,7 @@ pub mod evaluate;
 #[cfg(feature = "backend-occt")]
 pub mod foreign;
 pub mod form_maths;
+pub mod forms_view;
 #[cfg(feature = "solidcore")]
 pub mod hatch;
 pub mod held_kernel;
