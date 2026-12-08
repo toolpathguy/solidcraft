@@ -27,11 +27,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
       - name: New test (named, so its result is its own line)
-        run: cargo test -p solidcraft-engine --locked --lib a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped -- --nocapture
+        run: |
+          set -o pipefail
+          ( cargo test -p solidcraft-engine --locked --lib a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped -- --nocapture ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }
       - name: Doc crate tests
-        run: cargo test -p solidcraft-doc --locked
+        run: |
+          set -o pipefail
+          ( cargo test -p solidcraft-doc --locked ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }
       - name: Engine tests
-        run: cargo test -p solidcraft-engine --locked
+        run: |
+          set -o pipefail
+          ( cargo test -p solidcraft-engine --locked ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }
 
   ui-tests:
     runs-on: ubuntu-latest
@@ -47,7 +53,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
       - name: UI crate lib tests (compiles every Sel match)
-        run: cargo test -p solidcraft-ui-egui --locked --lib
+        run: |
+          set -o pipefail
+          ( cargo test -p solidcraft-ui-egui --locked --lib ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }
 
   web-bundle:
     runs-on: ubuntu-latest
@@ -68,7 +76,9 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Build the web app
         working-directory: apps/solidcraft-web
-        run: trunk build --release --public-url ./
+        run: |
+          set -o pipefail
+          ( trunk build --release --public-url ./ ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }
       - uses: actions/upload-artifact@v4
         with:
           name: solidcraft-web-joint-origin
