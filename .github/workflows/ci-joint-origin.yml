@@ -1,0 +1,76 @@
+﻿# Fork-only check for the joint-origin change. Drop this commit before opening an upstream PR.
+# Same toolchain (1.99.1) and flags (--locked, 8 MiB test stacks from .cargo/config.toml) as the
+# upstream ci.yml, on plain GitHub runners (upstream uses Blacksmith runners a fork does not have).
+name: ci-joint-origin
+
+on:
+  push:
+    branches: [fix/joint-origin-select-and-orient]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  engine-doc-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: joint-origin-tests
+      - name: Install a software Vulkan driver (lavapipe)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+      - name: New test (named, so its result is its own line)
+        run: cargo test -p solidcraft-engine --locked --lib a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped -- --nocapture
+      - name: Doc crate tests
+        run: cargo test -p solidcraft-doc --locked
+      - name: Engine tests
+        run: cargo test -p solidcraft-engine --locked
+
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: joint-origin-ui
+      - name: Install a software Vulkan driver (lavapipe)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+      - name: UI crate lib tests (compiles every Sel match)
+        run: cargo test -p solidcraft-ui-egui --locked --lib
+
+  web-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: joint-origin-web
+      - name: Install trunk
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$RUNNER_TEMP/trunk.tar.gz" "https://github.com/trunk-rs/trunk/releases/download/v0.21.14/trunk-x86_64-unknown-linux-gnu.tar.gz"
+          tar -xzf "$RUNNER_TEMP/trunk.tar.gz" -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build the web app
+        working-directory: apps/solidcraft-web
+        run: trunk build --release --public-url ./
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solidcraft-web-joint-origin
+          path: dist/web
+          retention-days: 14
