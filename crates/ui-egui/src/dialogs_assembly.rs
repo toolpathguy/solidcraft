@@ -897,7 +897,7 @@ pub(crate) fn between_face_picks(app: &SolveApp, o: &JointOrigin) -> Option<[Opt
 /// The saved optional snap reference of a between-faces origin, as a pick in Edit Joint.
 fn between_snap_pick(app: &SolveApp, o: &JointOrigin) -> Option<Sel> {
     let Snap::BetweenFaces { snap: Some(inner), .. } = &o.snap else { return None };
-    side_pick(app, &JointOrigin { occurrence: o.occurrence, inside: o.inside.clone(), snap: inner.as_ref().clone() })
+    side_pick(app, &JointOrigin { occurrence: o.occurrence, inside: o.inside.clone(), snap: inner.as_ref().clone(), turn: None })
 }
 
 fn placed_geometry_pick(s: &Session, o: &JointOrigin, pick: Vec3, face: Option<&str>, edge: Option<&str>) -> Option<Sel> {
@@ -5225,7 +5225,8 @@ pub fn origin_drawn(s: &Session, name: &str) -> bool {
     s.occurrence_visible(&path) && !s.folder_hidden(&format!("{}/joints", Session::folder_scope(&path)))
 }
 
-/// Named joint origins in the viewport: a small triad where each sits.
+/// Named joint origins in the viewport: a small triad where each sits. A selected one is drawn
+/// with a larger, heavier centre and axes.
 pub fn origins(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     let t = Tokens::get();
     let len = app.cam.half_height() * 2.0 * 0.04;
@@ -5233,15 +5234,33 @@ pub fn origins(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
         if !origin_drawn(&app.session, &name) {
             continue;
         }
+        let picked = app.session.selection.iter().any(|s| matches!(s, Sel::JointOrigin { name: n } if *n == name));
         let at = solidcraft_engine::doc::apply_point(&m, Vec3::ZERO);
         let Some(c) = proj.to_screen(at) else { continue };
         for (axis, col) in [(Vec3::X, t.axis_x), (Vec3::Y, t.axis_y), (Vec3::Z, t.axis_z)] {
             if let Some(tip) = proj.to_screen(at + solidcraft_engine::doc::apply_vector(&m, axis) * len) {
-                painter.line_segment([c, tip], Stroke::new(2.0, col));
+                painter.line_segment([c, tip], Stroke::new(if picked { 3.5 } else { 2.0 }, col));
             }
         }
-        painter.circle(c, 4.5, t.panel, Stroke::new(1.5, t.text));
+        painter.circle(c, if picked { 6.5 } else { 4.5 }, t.panel, Stroke::new(if picked { 2.5 } else { 1.5 }, t.text));
     }
+}
+
+/// How near, in screen points, a click must land on a joint origin's centre to pick it.
+const ORIGIN_PICK_RADIUS: f32 = 8.0;
+
+/// The drawn named joint origin whose centre is nearest `p`, within [`ORIGIN_PICK_RADIUS`].
+pub fn origin_at(app: &SolveApp, proj: &Proj, p: egui::Pos2) -> Option<String> {
+    origins_world(&app.session)
+        .into_iter()
+        .filter(|(name, _)| origin_drawn(&app.session, name))
+        .filter_map(|(name, m)| {
+            let c = proj.to_screen(solidcraft_engine::doc::apply_point(&m, Vec3::ZERO))?;
+            let d = c.distance(p);
+            (d <= ORIGIN_PICK_RADIUS).then_some((name, d))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(name, _)| name)
 }
 
 /// The joints whose glyph the viewport draws, and whether each is highlighted. A hidden joint

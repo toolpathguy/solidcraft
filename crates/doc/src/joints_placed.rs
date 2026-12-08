@@ -317,7 +317,7 @@ impl Document {
         if below.is_empty() || inside.len() > MAX_PLACEMENT_DEPTH {
             return side.clone();
         }
-        JointOrigin { occurrence: top.id, inside, snap: side.snap.clone() }
+        JointOrigin { occurrence: top.id, inside, snap: side.snap.clone(), turn: side.turn }
     }
 
     /// The transform of `o`, the last occurrence of `path`, in its parent, as the world shows
@@ -500,7 +500,7 @@ impl Document {
                     let from = if body == top.id { 0 } else { from };
                     let carried = copies.index.down(copies.poses.as_ref(), top, &inside, from)?;
                     let snap = frame_snap(&mat_mul(&carried, &on_part));
-                    Some(JointOrigin { occurrence: top.id, inside: inside.get(..from)?.to_vec(), snap })
+                    Some(JointOrigin { occurrence: top.id, inside: inside.get(..from)?.to_vec(), snap, turn: None })
                 }
             })
             .collect()

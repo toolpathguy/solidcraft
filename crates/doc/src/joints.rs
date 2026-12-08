@@ -595,12 +595,55 @@ pub struct JointOrigin {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inside: Vec<u64>,
     pub snap: Snap,
+    /// How the frame the snap gives is turned (Edit Joint Origin's Rotate and Flip): none
+    /// keeps the snap's own frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<OriginTurn>,
+}
+
+/// A turn of a joint origin's frame after its snap is found: `angle` degrees about the frame's
+/// own z (right-handed), then, with `flip`, a half turn about the turned x, so z points the
+/// other way. The point stays where the snap puts it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct OriginTurn {
+    #[serde(default, skip_serializing_if = "is_zero_angle")]
+    pub angle: f64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flip: bool,
+}
+
+fn is_zero_angle(a: &f64) -> bool {
+    *a == 0.0
+}
+
+impl OriginTurn {
+    /// The most an angle may be either way, in degrees: more turns are the same frame.
+    pub const MAX_ANGLE: f64 = 360.0;
+
+    /// A turn that changes nothing is none at all, so a design saves no empty record.
+    pub fn of(angle: f64, flip: bool) -> Option<Self> {
+        (angle != 0.0 || flip).then_some(OriginTurn { angle, flip })
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.angle.is_finite() && self.angle.abs() <= Self::MAX_ANGLE
+    }
+
+    /// `frame` (local to its parent) with this turn applied in its own axes. A turn a hostile
+    /// file made invalid (not finite, or past [`Self::MAX_ANGLE`]) leaves the frame as it is.
+    pub fn apply(&self, frame: &Mat) -> Mat {
+        if !self.is_valid() {
+            return *frame;
+        }
+        let turned = mat_mul(frame, &rot_z(self.angle.to_radians()));
+        if self.flip { mat_mul(&turned, &rot_x(std::f64::consts::PI)) } else { turned }
+    }
 }
 
 impl JointOrigin {
     /// An origin on `occurrence`'s own component.
     pub fn new(occurrence: u64, snap: Snap) -> Self {
-        JointOrigin { occurrence, inside: Vec::new(), snap }
+        JointOrigin { occurrence, inside: Vec::new(), snap, turn: None }
     }
 
     /// The occurrence whose component the snap's geometry and face names belong to.
@@ -1811,7 +1854,20 @@ pub(crate) fn resolve_on_part<'a, B: IntoIterator<Item = &'a crate::ModelBody>>(
 }
 
 /// [`resolve_on_part`] with the design's parameter values shared with the caller's other origins.
+/// The origin's own [`OriginTurn`] is applied here, the one place every origin is found.
 fn resolve_on_part_with<'a, B: IntoIterator<Item = &'a crate::ModelBody>>(
+    doc: &Document,
+    st: &ModelState,
+    side: &JointOrigin,
+    bodies_for: &impl Fn(u64) -> B,
+    params: &Params,
+) -> Result<Mat> {
+    let found = resolve_snap_on_part(doc, st, side, bodies_for, params)?;
+    Ok(side.turn.map_or(found, |t| t.apply(&found)))
+}
+
+/// The frame `side`'s snap gives on its part, before its turn.
+fn resolve_snap_on_part<'a, B: IntoIterator<Item = &'a crate::ModelBody>>(
     doc: &Document,
     st: &ModelState,
     side: &JointOrigin,

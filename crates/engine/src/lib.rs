@@ -414,6 +414,11 @@ pub enum Sel {
         index: usize,
         point: Vec3,
     },
+    /// A named joint origin (Joint Origin command), by its name: picked on its triad in the
+    /// view or its row in the browser.
+    JointOrigin {
+        name: String,
+    },
 }
 
 impl Sel {

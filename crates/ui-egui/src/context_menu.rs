@@ -1244,6 +1244,17 @@ fn viewport_items(app: &SolveApp) -> Vec<Item> {
         v.push(act("ui.sectionViewOff", "Turn Off Section View", "section").with(json!({ "plane": plane })));
         v.push(Item::sep());
     }
+    // One picked joint origin: turn it a quarter about its z, or flip it (joint.origin_edit).
+    if let [Sel::JointOrigin { name }] = sel
+        && let Some(o) = app.session.doc.assembly.origins.iter().find(|o| &o.name == name)
+    {
+        let had = o.origin.turn.unwrap_or_default();
+        // Kept within -360..360 so the command takes it: a full turn is the same frame.
+        let quarter = (had.angle + 90.0) % 360.0;
+        v.push(cmd(app, "joint.origin_edit", "Rotate 90°").with(json!({ "origin": name, "angle": quarter })));
+        v.push(cmd(app, "joint.origin_edit", "Flip").with(json!({ "origin": name, "flip": !had.flip })));
+        v.push(Item::sep());
+    }
     let sketch = app.menu.ink_sketch.or_else(|| sel_sketch(app));
     if (app.session.active_sketch.is_some() || sketch.is_none()) && crate::brush_3d::has_stroke_selection(app) {
         let direct = sel.iter().all(|s| matches!(s, Sel::ExternalSketchCurve { .. }));

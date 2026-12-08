@@ -894,7 +894,12 @@ fn hierarchy_for(app: &SolveApp, sel: &Sel) -> Vec<GroupSeg> {
             let comp = app.session.doc.feature(*id).map(|f| f.component).unwrap_or(0);
             component_chain(app, comp)
         }
-        Sel::Plane { .. } | Sel::Axis { .. } | Sel::ConstructionPoint { .. } | Sel::PointCloudPoint { .. } | Sel::Drawing { .. } => Vec::new(),
+        Sel::Plane { .. }
+        | Sel::Axis { .. }
+        | Sel::ConstructionPoint { .. }
+        | Sel::PointCloudPoint { .. }
+        | Sel::Drawing { .. }
+        | Sel::JointOrigin { .. } => Vec::new(),
     }
 }
 

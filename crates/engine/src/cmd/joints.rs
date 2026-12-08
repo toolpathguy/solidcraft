@@ -67,6 +67,14 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&ORIGIN_FRAME_CONTRACT)
         .output(crate::schema::output_schema_for::<crate::schema::joints::OriginFrameResult>)
         .params("origin: a named joint origin; frame: bool: robot exports write it as a frame of its own (a tool tip, a sensor mount)"),
+    CommandSpec::new("joint.origin_edit", "Edit Joint Origin", crate::checked!("joint.origin_edit", origin_edit)).begins_edit()
+        .icon("joint_origin")
+        .contract(&ORIGIN_EDIT_CONTRACT)
+        .output(crate::schema::output_schema_for::<crate::schema::joints::OriginEditResult>)
+        .params(
+            "origin: a named joint origin; angle?: deg about its own z, -360..360 (0: as its snap gives it); flip?: bool (turn it over \
+             about its x, so z points the other way); a key left out keeps what it has; the point stays, joints at it follow",
+        ),
     CommandSpec::new("joint.create", "Joint", crate::checked!("joint.create", joint)).begins_edit()
         .at("SOLID", "ASSEMBLE")
         .icon("joint")
@@ -1094,7 +1102,7 @@ fn on_placement(s: &Session, mut snap: Snap, occurrence: u64, placement: Option<
     if own && let Some(datum) = datum_path(&mut snap) {
         *datum = path;
     }
-    Ok(JointOrigin { occurrence: anchor, inside, snap })
+    Ok(JointOrigin { occurrence: anchor, inside, snap, turn: None })
 }
 
 /// A joint origin on an axis: a construction axis by name, a placement's datum key
@@ -1141,7 +1149,7 @@ fn sketch_origin_with_path(s: &Session, v: &Value, cmd: &str) -> Result<JointOri
         m.insert("occurrence".into(), json!(path.last().copied().unwrap_or(0)));
     }
     let o = sketch_origin(s, &on_part, cmd)?;
-    Ok(if inside.is_empty() { o } else { JointOrigin { occurrence, inside, snap: o.snap } })
+    Ok(if inside.is_empty() { o } else { JointOrigin { occurrence, inside, snap: o.snap, turn: o.turn } })
 }
 
 /// [`sketch_origin_with_path`] on one occurrence's own component.
@@ -1311,7 +1319,7 @@ fn read_origin_param(s: &Session, v: Option<&Value>, cmd: &str) -> Result<JointO
         *snap = Some(Box::new(inner));
         joints::resolve_origin(&s.doc, &s.model.state(), &o).map_err(|e| bad(cmd, e.to_string()))?;
     }
-    Ok(if inside.is_empty() { o } else { JointOrigin { occurrence, inside, snap: o.snap } })
+    Ok(if inside.is_empty() { o } else { JointOrigin { occurrence, inside, snap: o.snap, turn: o.turn } })
 }
 
 /// Resolve the optional inner `snap` of a between-faces origin on `occurrence`, forbidding
@@ -3477,6 +3485,27 @@ fn origin_frame(s: &mut Session, p: &Value) -> Result<Value> {
         o.export_frame = frame;
     }
     Ok(json!({"origin": name, "frame": frame}))
+}
+
+const ORIGIN_EDIT_CONTRACT: crate::schema::TypedContract<crate::schema::joints::OriginEditParams> = crate::schema::TypedContract::new();
+
+/// Turn an existing named joint origin's frame about its z, or flip it (Edit Joint Origin).
+fn origin_edit(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "joint.origin_edit";
+    let request: crate::schema::joints::OriginEditParams = serde_json::from_value(p.clone()).map_err(|e| bad(cmd, e.to_string()))?;
+    let name = request.origin;
+    let Some(had) = s.doc.assembly.origins.iter().find(|o| o.name == name).map(|o| o.origin.turn.unwrap_or_default()) else {
+        return Err(bad(cmd, format!("no joint origin `{name}`")));
+    };
+    let angle = request.angle.unwrap_or(had.angle);
+    if !angle.is_finite() || angle.abs() > joints::OriginTurn::MAX_ANGLE {
+        return Err(bad(cmd, "`angle` must be a number of degrees from -360 to 360"));
+    }
+    let flip = request.flip.unwrap_or(had.flip);
+    if let Some(o) = s.doc_mut().assembly.origins.iter_mut().find(|o| o.name == name) {
+        o.origin.turn = joints::OriginTurn::of(angle, flip);
+    }
+    reply(cmd, crate::schema::joints::OriginEditResult { origin: name, angle, flip, param_warnings: Vec::new() })
 }
 
 const DYNAMICS_CONTRACT: crate::schema::TypedContract<crate::schema::joints::JointDynamicsParams> = crate::schema::TypedContract::new();

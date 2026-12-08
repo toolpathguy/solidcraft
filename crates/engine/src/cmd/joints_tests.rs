@@ -7156,3 +7156,46 @@ fn a_locked_pair_follows_its_constraints_and_reports_conflicts_on_them() {
     let own: Vec<String> = s.doc.assembly.joints.iter().map(|j| j.name.clone()).collect();
     assert!(names.iter().all(|n| own.iter().any(|o| o == n)), "{names:?} are not all the design's joints");
 }
+
+
+/// A named joint origin can be selected by name (`select.set`, `selection.get`), and Edit Joint
+/// Origin turns its frame about z and flips it without moving its point; a name that isn't there
+/// is refused by both.
+#[test]
+fn a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped() {
+    use solidcraft_doc::{apply_point, apply_vector};
+    let near = |a: Vec3, b: Vec3| a.dist(b) < 1e-9;
+    let mut s = Session::default();
+    run(&mut s, "joint.origin", json!({"name": "Datum", "occurrence": 0, "point": [10, 20, 30], "z": [0, 0, 1], "x": [1, 0, 0]}));
+    let frame = |s: &Session| {
+        let o = &s.doc.assembly.origins.iter().find(|o| o.name == "Datum").unwrap().origin;
+        solidcraft_doc::joints::resolve_origin(&s.doc, &s.model.state(), o).unwrap()
+    };
+    let m = frame(&s);
+    assert!(near(apply_vector(&m, Vec3::X), Vec3::X) && near(apply_vector(&m, Vec3::Z), Vec3::Z));
+
+    run(&mut s, "select.set", json!({"items": [{"type": "joint_origin", "name": "Datum"}]}));
+    let got = run(&mut s, "selection.get", json!({}));
+    assert_eq!(got["items"][0]["kind"], json!("joint_origin"));
+    assert_eq!(got["items"][0]["name"], json!("Datum"));
+    assert!(s.execute("select.set", &json!({"items": [{"type": "joint_origin", "name": "Nope"}]})).is_err());
+
+    run(&mut s, "joint.origin_edit", json!({"origin": "Datum", "angle": 90}));
+    let m = frame(&s);
+    assert!(near(apply_point(&m, Vec3::ZERO), Vec3::new(10.0, 20.0, 30.0)));
+    assert!(near(apply_vector(&m, Vec3::X), Vec3::Y), "a quarter turn about z takes x to y");
+    assert!(near(apply_vector(&m, Vec3::Z), Vec3::Z));
+
+    run(&mut s, "joint.origin_edit", json!({"origin": "Datum", "flip": true}));
+    let m = frame(&s);
+    assert!(near(apply_vector(&m, Vec3::Z), -Vec3::Z), "a flip turns z the other way");
+    assert!(near(apply_vector(&m, Vec3::X), Vec3::Y), "the turn is kept: x stays where it was turned to");
+    assert!(near(apply_point(&m, Vec3::ZERO), Vec3::new(10.0, 20.0, 30.0)));
+
+    // Back to the snap's own frame saves no turn at all.
+    run(&mut s, "joint.origin_edit", json!({"origin": "Datum", "angle": 0, "flip": false}));
+    assert!(s.doc.assembly.origins[0].origin.turn.is_none());
+    for bad in [json!({"origin": "Nope", "angle": 1}), json!({"origin": "Datum", "angle": 1000}), json!({"origin": "Datum", "spin": 1})] {
+        assert!(s.execute("joint.origin_edit", &bad).is_err(), "{bad}");
+    }
+}

@@ -52,7 +52,7 @@ impl Marker {
             // frame on the leaf part so a drag can move any link of this particular copy.
             resolve_origin(doc, state, origin).ok()?;
             path.extend_from_slice(&origin.inside);
-            resolve_origin(doc, state, &JointOrigin::new(origin.part(), origin.snap.clone())).ok()?
+            resolve_origin(doc, state, &JointOrigin { turn: origin.turn, ..JointOrigin::new(origin.part(), origin.snap.clone()) }).ok()?
         };
         let path = path.into_iter().map(|id| Some((id, doc.occurrences.get(*indices.get(&id)?)?.transform))).collect::<Option<_>>()?;
         Some(Self::OnPart { path, local })

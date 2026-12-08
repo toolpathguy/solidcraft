@@ -8083,7 +8083,12 @@ pub(crate) fn sel_hit(app: &SolveApp, sel: &Sel) -> Option<Hit> {
             let at = crate::selection::line_midpoint(sk, sk.curve_index(id)?)?;
             Hit::SketchMidpoint { sketch, id: id.clone(), at }
         }
-        Sel::Body { .. } | Sel::Feature { .. } | Sel::Occurrence { .. } | Sel::SketchConstraint { .. } | Sel::Drawing { .. } => return None,
+        Sel::Body { .. }
+        | Sel::Feature { .. }
+        | Sel::Occurrence { .. }
+        | Sel::SketchConstraint { .. }
+        | Sel::Drawing { .. }
+        | Sel::JointOrigin { .. } => return None,
     })
 }
 
@@ -8936,6 +8941,10 @@ fn hash_sel(sel: &Sel, h: &mut impl Hasher) {
             cloud.hash(h);
             index.hash(h);
             hash_vec3(*point, h);
+        }
+        Sel::JointOrigin { name } => {
+            19u8.hash(h);
+            name.hash(h);
         }
     }
 }
@@ -11820,6 +11829,11 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
                 && let Some(id) = crate::dialogs_assembly::joint_glyph_at(&glyphs, p)
             {
                 pick_joint_glyph(app, id, add, allow_toggle);
+            } else if picks_joint_glyphs(app)
+                && let Some(name) = crate::dialogs_assembly::origin_at(app, &proj, p)
+            {
+                // A named joint origin's triad: picked as the origin, as a joint's glyph is.
+                select(app, Some(Sel::JointOrigin { name }), add || pen_select, allow_toggle || pen_select);
             } else {
                 let annotation = sketch_constraint_at(app, p, cand.as_ref().map(|c| &c.0));
                 let group_glyph = sketch_group_glyph_at(app, p, cand.as_ref().map(|c| &c.0));

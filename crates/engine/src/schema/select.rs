@@ -101,7 +101,8 @@ impl JsonSchema for SelectItem {
                 variant("profile", "A closed profile of a sketch, by sketch id and index.", serde_json::json!({"sketch": count(), "index": count()}), &["sketch", "index"]),
                 variant("plane", "An origin plane (XY, XZ, YZ) or a construction plane, by name.", serde_json::json!({"name": text()}), &["name"]),
                 variant("construction_point", "A construction point, by feature name.", serde_json::json!({"name": text()}), &["name"]),
-                variant("axis", "An origin axis (X, Y, Z) or a construction axis, by name.", serde_json::json!({"name": text()}), &["name"])
+                variant("axis", "An origin axis (X, Y, Z) or a construction axis, by name.", serde_json::json!({"name": text()}), &["name"]),
+                variant("joint_origin", "A named joint origin, by name (as joint.list lists it).", serde_json::json!({"name": text()}), &["name"])
             ]
         })
     }

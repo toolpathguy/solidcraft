@@ -180,6 +180,15 @@ impl<'a> Context<'a> {
             }
             // What these are (origin, direction, position) comes from the measurement above.
             Sel::Plane { .. } | Sel::Axis { .. } | Sel::ConstructionPoint { .. } | Sel::Drawing { .. } => {}
+            // A named joint origin: the occurrence it is on and its turn, as joint.origin_edit sets it.
+            Sel::JointOrigin { name } => {
+                if let Some(o) = self.s.doc.assembly.origins.iter().find(|o| &o.name == name) {
+                    v.insert("occurrence".into(), json!(o.origin.occurrence));
+                    if let Some(t) = o.origin.turn {
+                        v.insert("turn".into(), json!(t));
+                    }
+                }
+            }
         }
     }
 
@@ -313,7 +322,7 @@ fn anchor_of(s: &Session, sel: &Sel) -> Option<Vec3> {
         Sel::ExternalSketchCurve { sketch, id } => sketch_curve_point(s, Some(*sketch), id),
         // An occurrence: where it is placed in the world.
         Sel::Occurrence { path } => s.occurrence_placement(path).ok().map(|p| solidcraft_doc::apply_point(&p.world, Vec3::ZERO)),
-        Sel::Feature { .. } | Sel::SketchConstraint { .. } | Sel::Profile { .. } | Sel::Drawing { .. } => None,
+        Sel::Feature { .. } | Sel::SketchConstraint { .. } | Sel::Profile { .. } | Sel::Drawing { .. } | Sel::JointOrigin { .. } => None,
     }
 }
 

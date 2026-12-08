@@ -989,7 +989,7 @@ pub(super) fn sync_doc(
         for id in &o.inside {
             inside.push(*occurrences.get(id)?);
         }
-        (inside.len() <= solidcraft_doc::MAX_PLACEMENT_DEPTH).then_some(JointOrigin { occurrence, inside, snap: o.snap.clone() })
+        (inside.len() <= solidcraft_doc::MAX_PLACEMENT_DEPTH).then_some(JointOrigin { occurrence, inside, snap: o.snap.clone(), turn: o.turn })
     };
     let fixed: BTreeSet<u64> =
         if flexible.is_empty() { BTreeSet::new() } else { source.fixed.iter().filter_map(|o| occurrences.get(o).copied()).collect() };

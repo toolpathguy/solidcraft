@@ -3623,3 +3623,33 @@ pub struct OriginFrameResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub param_warnings: Vec<String>,
 }
+
+/// Turn an existing named joint origin's frame: a turn about its own z, and a flip that turns z
+/// the other way. The point stays where its snap puts it; joints at it follow. A key left out
+/// keeps what the origin has.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct OriginEditParams {
+    /// The named joint origin.
+    pub origin: String,
+    /// Degrees about the frame's own z, right-handed, -360 to 360 (0: as the snap gives it).
+    #[serde(default)]
+    pub angle: Option<f64>,
+    /// Turn the frame over about its x, so z points the other way.
+    #[serde(default)]
+    pub flip: Option<bool>,
+}
+
+/// What `joint.origin_edit` returns.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct OriginEditResult {
+    /// The joint origin.
+    pub origin: String,
+    /// Degrees about its z now.
+    pub angle: f64,
+    /// Whether it is flipped now.
+    pub flip: bool,
+    /// In the warn parameter-check mode: what the call's parameters got wrong.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub param_warnings: Vec<String>,
+}

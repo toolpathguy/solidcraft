@@ -401,6 +401,9 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
             }
             Sel::ExternalSketchCurve { .. } | Sel::ExternalSketchPoint { .. } => skip("edit the source sketch to delete its geometry".into()),
             Sel::Drawing { .. } => skip("a drawing's objects are deleted with the drawing open".into()),
+            // shortcut: a picked joint origin is not deleted here yet (joints may name it);
+            // deleting one needs the joints that use it handled first.
+            Sel::JointOrigin { .. } => skip("a joint origin is not deleted from the selection yet".into()),
         }
     }
     features.dedup();

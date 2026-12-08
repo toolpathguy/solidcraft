@@ -2541,6 +2541,12 @@ pub(super) fn select_set(s: &mut Session, p: &Value) -> Result<Value> {
             let object = solidcraft_doc::ids::encode(*object);
             return Err(bad("select.set", format!("the drawing open has no selectable object {object}")));
         }
+        // A joint origin that isn't there is refused, as a body is.
+        if let Sel::JointOrigin { name } = &one
+            && !s.doc.assembly.origins.iter().any(|o| &o.name == name)
+        {
+            return Err(bad("select.set", format!("no joint origin `{name}`")));
+        }
         sel.push(one);
     }
     if bool_(p, "add").unwrap_or(false) {
