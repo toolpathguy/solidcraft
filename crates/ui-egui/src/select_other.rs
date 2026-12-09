@@ -88,7 +88,7 @@ impl Category {
             Sel::Edge { .. } => Category::Edges,
             Sel::Vertex { .. } | Sel::PointCloudPoint { .. } => Category::Vertices,
             Sel::Body { .. } | Sel::Occurrence { .. } => Category::Bodies,
-            Sel::Plane { .. } | Sel::Axis { .. } | Sel::ConstructionPoint { .. } | Sel::Drawing { .. } => Category::Construction,
+            Sel::Plane { .. } | Sel::Axis { .. } | Sel::ConstructionPoint { .. } | Sel::Drawing { .. } | Sel::JointOrigin { .. } => Category::Construction,
         }
     }
 
@@ -606,6 +606,7 @@ fn rank(s: &Sel, sketching: bool) -> (u8, u8) {
         Sel::Profile { .. } => 7,
         Sel::Plane { .. } => 8,
         Sel::Axis { .. } => 9,
+        Sel::JointOrigin { .. } => 9,
         Sel::Drawing { .. } => 10,
     };
     let own = matches!(s, Sel::SketchPoint { .. } | Sel::SketchMidpoint { .. } | Sel::SketchCurve { .. });
@@ -708,6 +709,7 @@ pub fn label(app: &SolveApp, sel: &Sel) -> String {
         Sel::Body { name } => format!("Body · {name}"),
         Sel::Occurrence { path } => format!("Occurrence {path:?}"),
         Sel::Drawing { object, .. } => format!("Drawing object {object}"),
+        Sel::JointOrigin { name } => format!("Joint origin {name}"),
         Sel::Feature { id } => app.session.doc.feature(*id).map(|f| f.name.clone()).unwrap_or_else(|| format!("Feature {id}")),
         Sel::Profile { sketch, index } => format!("Profile {} · {}", index + 1, sketch_name(app, *sketch)),
         Sel::Plane { name } if matches!(name.as_str(), "XY" | "XZ" | "YZ") => format!("{} Plane", app.preferences.origin_plane_names.label(name)),
@@ -749,6 +751,7 @@ fn icon(app: &SolveApp, sel: &Sel) -> &'static str {
         Sel::Profile { .. } => "sketch",
         Sel::Plane { .. } => "plane",
         Sel::Axis { .. } => "axis",
+        Sel::JointOrigin { .. } => "axis",
     }
 }
 
