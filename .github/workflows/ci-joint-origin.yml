@@ -1,4 +1,4 @@
-﻿# Fork-only check for the joint-origin change. Drop this commit before opening an upstream PR.
+# Fork-only check for the joint-origin change. Drop this commit before opening an upstream PR.
 # Same toolchain (1.99.1) and flags (--locked, 8 MiB test stacks from .cargo/config.toml) as the
 # upstream ci.yml, on plain GitHub runners (upstream uses Blacksmith runners a fork does not have).
 name: ci-joint-origin
@@ -7,6 +7,10 @@ on:
   push:
     branches: [fix/joint-origin-select-and-orient]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -25,8 +29,12 @@ jobs:
       - name: Type-check engine, doc and ui-egui including tests (fast, lists every compile error)
         run: |
           set -o pipefail
-          cargo check -p solidcraft-doc -p solidcraft-engine -p solidcraft-ui-egui --tests --locked --message-format short --color never 2>&1 | tee step.log || { s=$?; { grep -E 'error' step.log | head -60; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::error title=compile errors::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          cargo check -p solidcraft-doc -p solidcraft-engine -p solidcraft-ui-egui --tests --locked --message-format short --color never 2>&1 | tee step.log || { s=$?; { grep -E 'error' step.log | head -60; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::error title=compile errors::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
   engine-doc-tests:
+    needs: check
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -42,17 +50,26 @@ jobs:
       - name: New test (named, so its result is its own line)
         run: |
           set -o pipefail
-          ( cargo test --profile ci -p solidcraft-engine --locked --lib a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped -- --nocapture ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          ( cargo test --profile ci -p solidcraft-engine --locked --lib a_named_joint_origin_is_selected_and_its_frame_turned_and_flipped -- --nocapture ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
       - name: Doc crate tests
         run: |
           set -o pipefail
-          ( cargo test --profile ci -p solidcraft-doc --locked ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          ( cargo test --profile ci -p solidcraft-doc --locked ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
       - name: Engine tests with "joint" in the name
         run: |
           set -o pipefail
-          ( cargo test --profile ci -p solidcraft-engine --locked --lib joint ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          ( cargo test --profile ci -p solidcraft-engine --locked --lib joint ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
 
+      - name: Stop the whole run (saves billed minutes)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }}
   ui-tests:
+    needs: check
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -68,9 +85,15 @@ jobs:
       - name: UI joint-origin pick tests
         run: |
           set -o pipefail
-          ( cargo test --profile ci -p solidcraft-ui-egui --locked --lib dialogs_assembly ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          ( cargo test --profile ci -p solidcraft-ui-egui --locked --lib dialogs_assembly ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
 
+      - name: Stop the whole run (saves billed minutes)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }}
   web-bundle:
+    needs: check
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -92,7 +115,7 @@ jobs:
         working-directory: apps/solidcraft-web
         run: |
           set -o pipefail
-          ( trunk build --release --public-url ./ ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/'
+          ( trunk build --release --public-url ./ ) 2>&1 | tee step.log || { s=$?; { echo "failed (exit $s). Errors and the log tail:"; grep -E '^(error|warning: unused)|panicked|FAILED|failed|^\s+--> ' step.log | head -40; echo ---; tail -40 step.log; } | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' | sed 's/^/::error title=step log::/'; exit $s; }; grep -E '^test |test result' step.log | head -c 9000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::notice title=test results::/' || true
       - uses: actions/upload-artifact@v4
         with:
           name: solidcraft-web-joint-origin
